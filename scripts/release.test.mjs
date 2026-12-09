@@ -42,12 +42,12 @@ function makeTempRepo(version = '1.2.3') {
   writeFileSync(path.join(dir, 'THIRD-PARTY-NOTICES.md'), '# Notices\n', 'utf8');
   writeFileSync(path.join(dir, 'target', 'release', 'ra-hash-checker.exe'), 'FAKE-PE-BINARY', 'utf8');
   writeFileSync(
-    path.join(dir, 'target', 'release', 'bundle', 'nsis', `RA-Hash-Checker_${version}_x64-setup.exe`),
+    path.join(dir, 'target', 'release', 'bundle', 'nsis', `RA Hash Checker_${version}_x64-setup.exe`),
     'FAKE-NSIS',
     'utf8',
   );
   writeFileSync(
-    path.join(dir, 'target', 'release', 'bundle', 'msi', `RA-Hash-Checker_${version}_x64_en-US.msi`),
+    path.join(dir, 'target', 'release', 'bundle', 'msi', `RA Hash Checker_${version}_x64_en-US.msi`),
     'FAKE-MSI',
     'utf8',
   );

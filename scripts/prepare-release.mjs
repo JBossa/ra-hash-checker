@@ -97,15 +97,36 @@ export function prepareRelease({
   const bundleDir = path.join(releaseDir, 'bundle');
   const slug = productSlug(productName);
 
-  const sources = [
-    path.join(bundleDir, 'portable', portableArchiveName(productName, version, arch)),
-    path.join(bundleDir, 'nsis', `${slug}_${version}_${arch}-setup.exe`),
-    path.join(bundleDir, 'msi', `${slug}_${version}_${arch}_en-US.msi`),
+  const specs = [
+    {
+      destName: portableArchiveName(productName, version, arch),
+      candidates: [path.join(bundleDir, 'portable', portableArchiveName(productName, version, arch))],
+    },
+    {
+      destName: `${slug}_${version}_${arch}-setup.exe`,
+      candidates: [
+        path.join(bundleDir, 'nsis', `${productName}_${version}_${arch}-setup.exe`),
+        path.join(bundleDir, 'nsis', `${slug}_${version}_${arch}-setup.exe`),
+      ],
+    },
+    {
+      destName: `${slug}_${version}_${arch}_en-US.msi`,
+      candidates: [
+        path.join(bundleDir, 'msi', `${productName}_${version}_${arch}_en-US.msi`),
+        path.join(bundleDir, 'msi', `${slug}_${version}_${arch}_en-US.msi`),
+      ],
+    },
   ];
 
-  const missing = sources.filter((p) => !existsSync(p));
+  const resolved = specs.map((spec) => ({
+    destName: spec.destName,
+    src: spec.candidates.find((p) => existsSync(p)),
+    expected: spec.candidates[0],
+  }));
+
+  const missing = resolved.filter((r) => !r.src);
   if (missing.length > 0) {
-    throw new Error(`Missing release bundle files:\n${missing.map((p) => `  - ${p}`).join('\n')}`);
+    throw new Error(`Missing release bundle files:\n${missing.map((r) => `  - ${r.expected}`).join('\n')}`);
   }
 
   const finalOutDir = outDir ? path.resolve(outDir) : path.join(releaseDir, 'release-assets');
@@ -114,12 +135,11 @@ export function prepareRelease({
 
   const assets = [];
   const checksumEntries = [];
-  for (const src of sources) {
-    const filename = path.basename(src);
-    const dest = path.join(finalOutDir, filename);
+  for (const { src, destName } of resolved) {
+    const dest = path.join(finalOutDir, destName);
     copyFileSync(src, dest);
     assets.push(dest);
-    checksumEntries.push({ filename, sha256: sha256File(dest) });
+    checksumEntries.push({ filename: destName, sha256: sha256File(dest) });
   }
 
   const checksumsPath = path.join(finalOutDir, 'SHA256SUMS.txt');
