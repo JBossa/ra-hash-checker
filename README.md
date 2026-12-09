@@ -1,14 +1,18 @@
-# RA Hash Checker: RetroAchievements ROM hash checker
-
-[![CI](https://github.com/JBossa/ra-hash-checker/actions/workflows/ci.yml/badge.svg)](https://github.com/JBossa/ra-hash-checker/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078D6)
-![Built with Tauri](https://img.shields.io/badge/built%20with-Tauri%202-24C8DB)
-![Rust](https://img.shields.io/badge/Rust-stable-orange)
+<div align="center">
+  <img src="src/logo.svg" alt="RA Hash Checker logo" width="128" height="128" />
+  <h1>RA Hash Checker</h1>
+  <p><strong>RetroAchievements ROM &amp; disc image hash checker</strong></p>
+  <p>
+    <a href="https://github.com/JBossa/ra-hash-checker/actions/workflows/ci.yml"><img src="https://github.com/JBossa/ra-hash-checker/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
+    <img src="https://img.shields.io/badge/platform-Windows-0078D6" alt="Platform: Windows" />
+    <img src="https://img.shields.io/badge/built%20with-Tauri%202-24C8DB" alt="Built with Tauri" />
+    <img src="https://img.shields.io/badge/Rust-stable-orange" alt="Rust" />
+  </p>
+  <p><a href="#english">English</a> · <a href="#español">Español</a></p>
+</div>
 
 **Drag and drop a ROM or disc image to see whether your copy matches a hash registered on [RetroAchievements](https://retroachievements.org).** RA Hash Checker is a small, open-source desktop app. It computes the official RetroAchievements hash of your game file for GBA, PS1, SNES, NES, N64, Genesis/Mega Drive, Game Boy and many more systems, and checks it against the list of hashes RetroAchievements supports for that game.
-
-[English](#english) · [Español](#español)
 
 ---
 

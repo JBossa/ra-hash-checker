@@ -1,28 +1,221 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2b2b2b"/>
-      <stop offset="1" stop-color="#161616"/>
+    <!-- Obsidian app tile background -->
+    <linearGradient id="bg" x1="0.1" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#292a32"/>
+      <stop offset="0.52" stop-color="#1a1b20"/>
+      <stop offset="1" stop-color="#121318"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffd76a"/>
-      <stop offset="0.55" stop-color="#e3a91f"/>
-      <stop offset="1" stop-color="#a86f00"/>
+
+    <!-- Warm ambient glow behind the emblem -->
+    <radialGradient id="ambient" cx="0.45" cy="0.46" r="0.5">
+      <stop offset="0" stop-color="#f0c050" stop-opacity="0.20"/>
+      <stop offset="0.55" stop-color="#cc9900" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#cc9900" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Subtle warm metallic rim so the tile stays crisp on both dark and light surfaces -->
+    <linearGradient id="tileRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe7a3" stop-opacity="0.28"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.09"/>
+      <stop offset="1" stop-color="#ffe7a3" stop-opacity="0.12"/>
     </linearGradient>
+
+    <!-- Silver/platinum optical disc base -->
+    <linearGradient id="discBody" x1="0.1" y1="0.05" x2="0.9" y2="0.95">
+      <stop offset="0" stop-color="#f2f6fc"/>
+      <stop offset="0.34" stop-color="#c6d1e0"/>
+      <stop offset="0.68" stop-color="#8795aa"/>
+      <stop offset="1" stop-color="#d5dfec"/>
+    </linearGradient>
+
+    <!-- Optical disc specular reflections -->
+    <linearGradient id="discSheenWarm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.72"/>
+      <stop offset="0.6" stop-color="#fff0bc" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#ffe082" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="discSheenCool" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffe394" stop-opacity="0.32"/>
+      <stop offset="0.5" stop-color="#a8d8ff" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.06"/>
+    </linearGradient>
+
+    <!-- Cast shadow from cartridge onto disc -->
+    <linearGradient id="discShadow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#08090c" stop-opacity="0.72"/>
+      <stop offset="0.45" stop-color="#08090c" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#08090c" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Rich RetroAchievements-inspired gold for the cartridge -->
+    <linearGradient id="goldBody" x1="0.08" y1="0" x2="0.92" y2="1">
+      <stop offset="0" stop-color="#ffea9f"/>
+      <stop offset="0.28" stop-color="#f3c142"/>
+      <stop offset="0.70" stop-color="#cf8d0e"/>
+      <stop offset="1" stop-color="#965d00"/>
+    </linearGradient>
+
+    <!-- Cartridge molded top/edge bevel -->
+    <linearGradient id="goldBevel" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#fff8d9" stop-opacity="0.82"/>
+      <stop offset="0.4" stop-color="#ffdc7a" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#573400" stop-opacity="0.55"/>
+    </linearGradient>
+
+    <!-- Recessed dark cartridge label screen -->
+    <linearGradient id="labelBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#101116"/>
+      <stop offset="1" stop-color="#1e2028"/>
+    </linearGradient>
+
+    <!-- Subtle warm backlight glow behind the # hash -->
+    <radialGradient id="hashGlow" cx="0.5" cy="0.5" r="0.52">
+      <stop offset="0" stop-color="#f5c242" stop-opacity="0.24"/>
+      <stop offset="0.65" stop-color="#cc9900" stop-opacity="0.06"/>
+      <stop offset="1" stop-color="#cc9900" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Continuous user-space gold gradient across the entire # mark -->
+    <linearGradient id="hashGold" gradientUnits="userSpaceOnUse" x1="-58" y1="-68" x2="58" y2="68">
+      <stop offset="0" stop-color="#fff6c7"/>
+      <stop offset="0.42" stop-color="#f8ca4b"/>
+      <stop offset="1" stop-color="#d48c0a"/>
+    </linearGradient>
+
+    <!-- Emerald green verified achievement badge -->
+    <linearGradient id="badgeGreen" x1="0.18" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0" stop-color="#76e384"/>
+      <stop offset="0.48" stop-color="#3ab550"/>
+      <stop offset="1" stop-color="#1c732e"/>
+    </linearGradient>
+
+    <!-- Crisp subtle highlight rim for badge -->
+    <linearGradient id="badgeRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d4ffda" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#0d3d17" stop-opacity="0.45"/>
+    </linearGradient>
+
+    <clipPath id="discClip">
+      <circle cx="332" cy="212" r="120"/>
+    </clipPath>
+    <clipPath id="labelClip">
+      <rect x="88" y="154" width="196" height="196" rx="20"/>
+    </clipPath>
+
+    <!-- Clean transparent punch-out behind the verification seal -->
+    <mask id="badgeCutout">
+      <rect width="512" height="512" fill="#ffffff"/>
+      <circle cx="364" cy="364" r="93" fill="#000000"/>
+    </mask>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="4"/>
-  <!-- Cartucho con la esquina recortada -->
-  <path d="M136 84h184l56 56v276a16 16 0 0 1-16 16H152a16 16 0 0 1-16-16V100a16 16 0 0 1 16-16z" fill="url(#gold)"/>
-  <!-- Etiqueta -->
-  <rect x="176" y="150" width="160" height="150" rx="18" fill="#1b1b1b"/>
-  <!-- Marca de verificación -->
-  <path d="M214 226l32 32 58-64" fill="none" stroke="url(#gold)" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
-  <!-- Contactos -->
-  <g fill="#1b1b1b">
-    <rect x="186" y="352" width="18" height="56" rx="5"/>
-    <rect x="224" y="352" width="18" height="56" rx="5"/>
-    <rect x="262" y="352" width="18" height="56" rx="5"/>
-    <rect x="300" y="352" width="18" height="56" rx="5"/>
+
+  <!-- 1. Obsidian squircle background -->
+  <rect width="512" height="512" rx="116" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="116" fill="url(#ambient)"/>
+  <rect x="5" y="5" width="502" height="502" rx="111" fill="none" stroke="url(#tileRim)" stroke-width="4"/>
+
+  <!-- Media layer (optical disc + retro cartridge) masked cleanly around the verification seal -->
+  <g mask="url(#badgeCutout)">
+    <!-- 2. Optical disc peeking from behind right side of cartridge -->
+    <g clip-path="url(#discClip)">
+      <circle cx="332" cy="212" r="120" fill="url(#discBody)"/>
+      <!-- Diagonal optical sheen reflections -->
+      <path d="M332 212 L428 106 A124 124 0 0 1 456 184 Z" fill="url(#discSheenWarm)"/>
+      <path d="M332 212 L446 258 A124 124 0 0 1 392 328 Z" fill="url(#discSheenCool)"/>
+      <!-- Fine metallic data-track and edge rings -->
+      <circle cx="332" cy="212" r="106" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2"/>
+      <circle cx="332" cy="212" r="118" fill="none" stroke="#ffffff" stroke-opacity="0.42" stroke-width="3"/>
+      <!-- Clear polycarbonate hub ring -->
+      <circle cx="332" cy="212" r="46" fill="#232833" fill-opacity="0.34" stroke="#ffffff" stroke-opacity="0.38" stroke-width="2.5"/>
+      <circle cx="332" cy="212" r="35" fill="none" stroke="#0d0f14" stroke-opacity="0.3" stroke-width="2"/>
+      <!-- Center spindle hole -->
+      <circle cx="332" cy="212" r="22" fill="#17181d" stroke="#ffffff" stroke-opacity="0.26" stroke-width="2.5"/>
+      <!-- Cartridge shadow cast onto the disc -->
+      <rect x="308" y="80" width="34" height="270" fill="url(#discShadow)"/>
+    </g>
+
+    <!-- 3. Classic Retro Game Cartridge -->
+    <!-- Soft drop shadow behind cartridge -->
+    <rect x="62" y="80" width="252" height="358" rx="24" fill="#060608" fill-opacity="0.5"/>
+
+    <!-- Cartridge main metallic gold body -->
+    <rect x="60" y="72" width="252" height="358" rx="24" fill="url(#goldBody)"/>
+    <rect x="62" y="74" width="248" height="354" rx="22" fill="none" stroke="url(#goldBevel)" stroke-width="3.5"/>
+
+    <!-- Molded subtle side grip rails -->
+    <rect x="72" y="156" width="5.5" height="192" rx="2.75" fill="#7a4a00" fill-opacity="0.30"/>
+    <rect x="294.5" y="156" width="5.5" height="192" rx="2.75" fill="#fff2ba" fill-opacity="0.24"/>
+
+    <!-- Classic top cartridge grip grooves with subtle bottom catchlight -->
+    <g fill="#fff0b5" fill-opacity="0.32">
+      <rect x="80" y="96.5" width="54" height="8" rx="4"/>
+      <rect x="80" y="111.5" width="54" height="8" rx="4"/>
+      <rect x="80" y="126.5" width="54" height="8" rx="4"/>
+      <rect x="238" y="96.5" width="54" height="8" rx="4"/>
+      <rect x="238" y="111.5" width="54" height="8" rx="4"/>
+      <rect x="238" y="126.5" width="54" height="8" rx="4"/>
+    </g>
+    <g fill="#693f00" fill-opacity="0.68">
+      <rect x="80" y="94" width="54" height="8" rx="4"/>
+      <rect x="80" y="109" width="54" height="8" rx="4"/>
+      <rect x="80" y="124" width="54" height="8" rx="4"/>
+      <rect x="238" y="94" width="54" height="8" rx="4"/>
+      <rect x="238" y="109" width="54" height="8" rx="4"/>
+      <rect x="238" y="124" width="54" height="8" rx="4"/>
+    </g>
+
+    <!-- Recessed center nameplate pill -->
+    <rect x="146" y="94" width="80" height="38" rx="19" fill="#704400" fill-opacity="0.46"/>
+    <path d="M165 96 H207 A17 17 0 0 1 224 113 A17 17 0 0 0 207 101 H165 A17 17 0 0 0 148 113 A17 17 0 0 1 165 96 Z" fill="#3a2200" fill-opacity="0.35"/>
+    <rect x="147.5" y="95.5" width="77" height="35" rx="17.5" fill="none" stroke="#ffeba8" stroke-opacity="0.30" stroke-width="2"/>
+
+    <!-- Recessed dark cartridge label window -->
+    <rect x="86" y="154" width="200" height="200" rx="22" fill="#ffe79e" fill-opacity="0.28"/>
+    <rect x="86" y="152" width="200" height="200" rx="22" fill="#6b4100" fill-opacity="0.58"/>
+    <rect x="88" y="154" width="196" height="196" rx="20" fill="url(#labelBg)"/>
+    <g clip-path="url(#labelClip)">
+      <rect x="88" y="154" width="196" height="196" fill="url(#hashGlow)"/>
+      <!-- Inner top depth shadow -->
+      <rect x="88" y="154" width="196" height="11" fill="#000000" fill-opacity="0.4"/>
+    </g>
+    <rect x="89.5" y="155.5" width="193" height="193" rx="18.5" fill="none" stroke="#ffd873" stroke-opacity="0.18" stroke-width="2"/>
+
+    <!-- 4. Seamless forged-gold # (Hash) inside the cartridge label -->
+    <g transform="translate(186 252)">
+      <!-- Drop shadow -->
+      <g transform="translate(0 5)" fill="#000000" fill-opacity="0.48">
+        <g transform="skewX(-9)">
+          <rect x="-41" y="-68" width="20" height="136" rx="6"/>
+          <rect x="21" y="-68" width="20" height="136" rx="6"/>
+        </g>
+        <rect x="-66" y="-39" width="136" height="20" rx="6"/>
+        <rect x="-70" y="19" width="136" height="20" rx="6"/>
+      </g>
+      <!-- Continuous gold # -->
+      <g fill="url(#hashGold)">
+        <g transform="skewX(-9)">
+          <rect x="-41" y="-68" width="20" height="136" rx="6"/>
+          <rect x="21" y="-68" width="20" height="136" rx="6"/>
+        </g>
+        <rect x="-66" y="-39" width="136" height="20" rx="6"/>
+        <rect x="-70" y="19" width="136" height="20" rx="6"/>
+      </g>
+    </g>
+
+    <!-- Classic retro cartridge embossed insertion triangle below label -->
+    <path d="M167 375 H205 L186 399 Z" fill="#ffe9a6" fill-opacity="0.28" stroke="#ffe9a6" stroke-opacity="0.28" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M167 373 H205 L186 397 Z" fill="#6b4100" fill-opacity="0.62" stroke="#6b4100" stroke-opacity="0.62" stroke-width="5" stroke-linejoin="round"/>
   </g>
+
+  <!-- 5. Verified Achievement Check Seal (bottom-right) -->
+  <!-- Subtle dark contact shadow on the obsidian background -->
+  <circle cx="364" cy="370" r="80" fill="#050608" fill-opacity="0.52"/>
+  <!-- Emerald green verified seal -->
+  <circle cx="364" cy="364" r="79" fill="url(#badgeGreen)"/>
+  <circle cx="364" cy="364" r="76.5" fill="none" stroke="url(#badgeRim)" stroke-width="3.5"/>
+  <!-- Crisp checkmark with subtle carved shadow -->
+  <path d="M324 369 L351 396 L407 338" fill="none" stroke="#124f1e" stroke-opacity="0.52" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M324 365 L351 392 L407 334" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
