@@ -477,6 +477,8 @@ code {
 .actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
 .actions .link { margin-left: auto; font-size: 13px; }
 .actions [hidden] { display: none; }
+.about-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.about-meta [hidden] { display: none; }
 .settings-section:last-of-type { border-bottom: 0; }
 .settings-msg { padding: 12px 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .settings-msg:empty { display: none; }

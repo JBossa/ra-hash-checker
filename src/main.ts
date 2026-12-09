@@ -24,6 +24,7 @@ const REPO_URL = 'https://github.com/JBossa/ra-hash-checker';
 interface SettingsView {
   hasApiKey: boolean;
   lastRefresh: number | null;
+  portable: boolean;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -68,6 +69,7 @@ function applyStaticText() {
   $('refresh').textContent = t('ui.refresh');
   $('about-section').textContent = t('ui.aboutSection');
   $('about-text').textContent = t('ui.about');
+  $('portable-badge').textContent = t('ui.portableBadge');
   $('source-link').textContent = t('ui.sourceCode');
   $('tools-title').textContent = t('ui.toolsSection');
   $('tools-help').textContent = t('ui.toolsHelp');
@@ -102,6 +104,8 @@ async function loadSettings(): Promise<SettingsView> {
   $('last-refresh').textContent = `${t('ui.lastRefresh')}: ${
     s.lastRefresh ? new Date(s.lastRefresh * 1000).toLocaleString() : t('ui.never')
   }`;
+  $('portable-badge').hidden = !s.portable;
+  $('lists-help').textContent = t(s.portable ? 'ui.listsHelpPortable' : 'ui.listsHelp');
   return s;
 }
 

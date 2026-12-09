@@ -13,12 +13,14 @@
     "withGlobalTauri": true,
     "windows": [
       {
+        "label": "main",
         "title": "RA Hash Checker",
         "width": 960,
         "height": 720,
         "minWidth": 640,
         "minHeight": 520,
-        "dragDropEnabled": true
+        "dragDropEnabled": true,
+        "create": false
       }
     ],
     "security": {
