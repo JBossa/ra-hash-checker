@@ -1,0 +1,117 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.3.0). Leave empty to build artifacts without creating a GitHub Release."
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: cargo test --workspace
+
+      - name: Resolve release tag
+        id: tag
+        shell: pwsh
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if ($env:REF_TYPE -eq "tag") {
+            $releaseTag = $env:REF_NAME
+          } else {
+            $releaseTag = "$($env:INPUT_TAG)".Trim()
+          }
+          "value=$releaseTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Verify manifest versions
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          if ($env:RELEASE_TAG) {
+            node scripts/prepare-release.mjs --check-version-only --tag $env:RELEASE_TAG
+          } else {
+            node scripts/prepare-release.mjs --check-version-only
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Windows installers
+        run: npm run tauri -- build
+
+      - name: Package Windows portable zip
+        run: npm run package:portable
+
+      - name: Collect release assets and checksums
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.value }}
+        run: |
+          if ($env:RELEASE_TAG) {
+            node scripts/prepare-release.mjs --tag $env:RELEASE_TAG
+          } else {
+            node scripts/prepare-release.mjs
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-x64
+          path: |
+            target/release/release-assets/*-portable.zip
+            target/release/release-assets/*-setup.exe
+            target/release/release-assets/*.msi
+            target/release/release-assets/SHA256SUMS.txt
+
+      - name: Create or update draft GitHub Release
+        if: steps.tag.outputs.value != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.tag.outputs.value }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          $dir = "target/release/release-assets"
+          $notes = Join-Path $dir "RELEASE_NOTES.md"
+          $assets = Get-ChildItem -Path $dir -File |
+            Where-Object { $_.Name -ne "RELEASE_NOTES.md" } |
+            Sort-Object Name |
+            ForEach-Object { $_.FullName }
+
+          $ErrorActionPreference = 'Continue'
+          gh release view $env:RELEASE_TAG 2>&1 | Out-Null
+          $exists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = 'Stop'
+
+          if ($exists) {
+            gh release upload $env:RELEASE_TAG --clobber @assets
+          } else {
+            gh release create $env:RELEASE_TAG --draft --target $env:TARGET_SHA --title "RA Hash Checker $env:RELEASE_TAG" --notes-file $notes --generate-notes @assets
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

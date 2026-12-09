@@ -104,15 +104,47 @@ pub enum ToolStatus {
 
 impl ToolsConfig {
     /// Configuración vacía si el archivo no existe o está corrupto.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn load(file: &Path) -> ToolsConfig {
-        std::fs::read(file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+        ToolsConfig::load_in(file, None)
     }
 
+    /// Como [`load`], pero resuelve rutas relativas respecto a `base_dir` (modo portable).
+    pub fn load_in(file: &Path, base_dir: Option<&Path>) -> ToolsConfig {
+        let mut config: ToolsConfig =
+            std::fs::read(file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        if let Some(base) = base_dir {
+            for path in config.0.values_mut() {
+                if path.is_relative() {
+                    *path = base.join(&*path);
+                }
+            }
+        }
+        config
+    }
+
+    #[cfg_attr(not(test), allow(dead_code))]
     pub fn save(&self, file: &Path) -> std::io::Result<()> {
+        self.save_in(file, None)
+    }
+
+    /// Como [`save`], pero guarda como relativas las rutas dentro de `base_dir` (modo portable)
+    /// para que sobrevivan si la carpeta se mueve de unidad o ubicación.
+    pub fn save_in(&self, file: &Path, base_dir: Option<&Path>) -> std::io::Result<()> {
         if let Some(dir) = file.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        std::fs::write(file, serde_json::to_vec_pretty(self)?)
+        let persisted: BTreeMap<&String, PathBuf> = self
+            .0
+            .iter()
+            .map(|(id, path)| {
+                let stored = base_dir
+                    .and_then(|base| relative_if_inside(path, base))
+                    .unwrap_or_else(|| path.clone());
+                (id, stored)
+            })
+            .collect();
+        std::fs::write(file, serde_json::to_vec_pretty(&persisted)?)
     }
 
     pub fn path_for(&self, id: &str) -> Option<&Path> {
@@ -139,6 +171,16 @@ impl ToolsConfig {
     pub fn usable(&self, id: &str) -> Option<&Path> {
         (self.status(id) == ToolStatus::Connected).then(|| self.path_for(id)).flatten()
     }
+}
+
+/// Si `path` vive dentro de `base`, devuelve su ruta relativa respecto a `base`.
+fn relative_if_inside(path: &Path, base: &Path) -> Option<PathBuf> {
+    if let (Ok(canon_path), Ok(canon_base)) = (std::fs::canonicalize(path), std::fs::canonicalize(base)) {
+        if let Ok(rel) = canon_path.strip_prefix(&canon_base) {
+            return Some(rel.to_path_buf());
+        }
+    }
+    path.strip_prefix(base).ok().map(Path::to_path_buf)
 }
 
 // --- Procesos --------------------------------------------------------------------------------
@@ -208,8 +250,15 @@ fn find_in(dir: &Path, spec: &ToolSpec, depth: u32) -> Vec<PathBuf> {
     found
 }
 
-fn candidates(spec: &ToolSpec) -> Vec<PathBuf> {
+fn candidates(spec: &ToolSpec, portable_dir: Option<&Path>) -> Vec<PathBuf> {
     let mut out = Vec::new();
+    if let Some(dir) = portable_dir {
+        out.extend(find_in(dir, spec, 2));
+        out.extend(find_in(&dir.join("tools"), spec, 2));
+        if let Some(parent) = dir.parent() {
+            out.extend(find_in(parent, spec, 2));
+        }
+    }
     if let Some(path) = std::env::var_os("PATH") {
         for dir in std::env::split_paths(&path) {
             out.extend(find_in(&dir, spec, 0));
@@ -238,9 +287,10 @@ fn candidates(spec: &ToolSpec) -> Vec<PathBuf> {
     out
 }
 
-/// Primer ejecutable encontrado que pasa [`validate`].
-pub fn detect(spec: &ToolSpec) -> Option<PathBuf> {
-    candidates(spec).into_iter().find(|p| validate(spec, p))
+/// Primer ejecutable encontrado que pasa [`validate`]. Si `portable_dir` está presente, busca
+/// primero junto a la app portable antes que en el resto del equipo.
+pub fn detect(spec: &ToolSpec, portable_dir: Option<&Path>) -> Option<PathBuf> {
+    candidates(spec, portable_dir).into_iter().find(|p| validate(spec, p))
 }
 
 // --- Conversión ------------------------------------------------------------------------------
@@ -452,6 +502,47 @@ mod tests {
         let tmp = d.path().join("tmp");
         assert_eq!(convert(&DOLPHIN, &fail, &input, &tmp).err(), Some(ToolError::Failed));
         assert_eq!(std::fs::read_dir(&tmp).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn portable_config_stores_inside_paths_as_relative_and_resolves_them_on_load() {
+        let base = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let inside_exe = write(base.path(), "tools/Dolphin-x64/DolphinTool.exe", b"x");
+        let outside_exe = write(outside.path(), "DolphinTool.exe", b"x");
+        let file = base.path().join("data").join("tools.json");
+
+        let mut c = ToolsConfig::default();
+        c.set("dolphin", inside_exe.clone());
+        c.save_in(&file, Some(base.path())).unwrap();
+
+        let raw: BTreeMap<String, PathBuf> = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        assert_eq!(raw.get("dolphin"), Some(&PathBuf::from("tools").join("Dolphin-x64").join("DolphinTool.exe")));
+
+        let loaded = ToolsConfig::load_in(&file, Some(base.path()));
+        assert_eq!(loaded.status("dolphin"), ToolStatus::Connected);
+        assert_eq!(loaded.usable("dolphin"), Some(inside_exe.as_path()));
+
+        // Las rutas fuera de la carpeta portable se conservan absolutas.
+        let mut c2 = ToolsConfig::default();
+        c2.set("dolphin", outside_exe.clone());
+        c2.save_in(&file, Some(base.path())).unwrap();
+        let raw2: BTreeMap<String, PathBuf> = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+        assert_eq!(raw2.get("dolphin"), Some(&outside_exe));
+        assert_eq!(ToolsConfig::load_in(&file, Some(base.path())).usable("dolphin"), Some(outside_exe.as_path()));
+    }
+
+    #[test]
+    fn portable_candidates_prioritize_tools_next_to_the_app() {
+        let root = tempfile::tempdir().unwrap();
+        let app_dir = root.path().join("RA-Hash-Checker");
+        let exe = DOLPHIN.exe_names[0];
+        let in_tools = write(&app_dir, &format!("tools/Dolphin-x64/{exe}"), b"x");
+        let sibling = write(root.path(), &format!("Dolphin-x64/{exe}"), b"x");
+        let found = candidates(&DOLPHIN, Some(&app_dir));
+        let pos_tools = found.iter().position(|p| p == &in_tools).expect("in tools/");
+        let pos_sibling = found.iter().position(|p| p == &sibling).expect("sibling");
+        assert!(pos_tools < pos_sibling);
     }
 
     #[test]

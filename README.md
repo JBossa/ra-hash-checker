@@ -38,18 +38,22 @@ RetroAchievements only unlocks achievements when your ROM or disc image is one o
 
 ### Download
 
-Get the Windows installer from the **[latest release](https://github.com/JBossa/ra-hash-checker/releases/latest)**. Both formats install the same app:
+Get the Windows build from the **[latest release](https://github.com/JBossa/ra-hash-checker/releases/latest)**:
 
+- `RA-Hash-Checker_x.y.z_x64-portable.zip`: **portable version** — extract and run `RA Hash Checker.exe`, no installer needed.
 - `RA-Hash-Checker_x.y.z_x64-setup.exe`: the regular installer.
 - `RA-Hash-Checker_x.y.z_x64_en-US.msi`: an MSI package.
+- `SHA256SUMS.txt`: SHA-256 checksums for verifying the downloads.
 
-The installers aren't code-signed yet, so Windows SmartScreen may warn you the first time. Click **More info → Run anyway**.
+In the portable version, `portable.txt` next to the executable keeps the hash cache, external tool settings, temporary conversion files, and WebView2 data inside a local `data` folder instead of `%APPDATA%` / `%LOCALAPPDATA%`. If you place a portable copy of Dolphin inside (or beside) the portable folder, **External tools** detects it automatically and saves paths inside the portable folder as relative paths. Delete `portable.txt` if you prefer the standard Windows user folders.
+
+The executables and installers aren't code-signed yet, so Windows SmartScreen may warn you the first time. Click **More info → Run anyway**. Windows 11 and up-to-date Windows 10 already include the Microsoft Edge WebView2 Runtime needed to run the app.
 
 ### Getting started
 
-1. Install the app from the [releases page](https://github.com/JBossa/ra-hash-checker/releases/latest), or build it from source (see below).
+1. Extract the portable `.zip` or install the app from the [releases page](https://github.com/JBossa/ra-hash-checker/releases/latest), or build it from source (see below).
 2. Get your free **Web API key**: log in to [retroachievements.org](https://retroachievements.org), open the [control panel](https://retroachievements.org/controlpanel.php) and copy the key from **Keys**.
-3. Open the app, click ⚙ **Settings**, paste the key and press Enter. The key is stored in your operating system's keyring, never in a plain file.
+3. Open the app, click ⚙ **Settings**, paste the key and press Enter. The key is stored in your operating system's keyring (even in portable mode), never in a plain file.
 4. Drop your games into the window.
 
 Without a key the app still computes the hash, but it can't tell you whether that hash is registered.
@@ -75,9 +79,12 @@ cd ra-hash-checker
 # if you cloned without --recursive:
 git submodule update --init
 npm ci
-npm run tauri dev     # run in development mode
-npm run tauri build   # build the Windows installer (.msi / .exe)
+npm run tauri dev       # run in development mode
+npm run tauri build     # build the Windows installers (.msi / .exe)
+npm run build:portable  # build the Windows portable archive (.zip)
 ```
+
+Pushing a version tag (`v*`) triggers the GitHub Actions release workflow, which builds the installers and portable `.zip`, generates `SHA256SUMS.txt`, and creates a draft GitHub Release.
 
 Run the tests with `cargo test --workspace` and `npm test`.
 
@@ -115,18 +122,22 @@ RetroAchievements solo desbloquea logros si tu ROM o imagen de disco es una de l
 
 ### Descarga
 
-Descarga el instalador para Windows desde la **[última versión publicada](https://github.com/JBossa/ra-hash-checker/releases/latest)**. Los dos formatos instalan la misma app:
+Descarga la versión para Windows desde la **[última versión publicada](https://github.com/JBossa/ra-hash-checker/releases/latest)**:
 
+- `RA-Hash-Checker_x.y.z_x64-portable.zip`: **versión portable** — descomprime y ejecuta `RA Hash Checker.exe`, sin necesidad de instalador.
 - `RA-Hash-Checker_x.y.z_x64-setup.exe`: el instalador normal.
 - `RA-Hash-Checker_x.y.z_x64_en-US.msi`: un paquete MSI.
+- `SHA256SUMS.txt`: sumas SHA-256 para comprobar las descargas.
 
-Los instaladores todavía no están firmados, así que Windows SmartScreen puede mostrar una advertencia la primera vez. Pulsa **Más información → Ejecutar de todas formas**.
+En la versión portable, el archivo `portable.txt` junto al ejecutable guarda la caché de hashes, la configuración de herramientas externas, los archivos temporales y los datos de WebView2 dentro de una carpeta `data` local en lugar de `%APPDATA%` / `%LOCALAPPDATA%`. Si colocas una copia portable de Dolphin dentro (o al lado) de la carpeta portable, **Herramientas externas** la detecta primero y guarda las rutas internas de forma relativa. Borra `portable.txt` si prefieres usar las carpetas estándar de Windows.
+
+Los ejecutables e instaladores todavía no están firmados, así que Windows SmartScreen puede mostrar una advertencia la primera vez. Pulsa **Más información → Ejecutar de todas formas**. Windows 11 y Windows 10 actualizado ya incluyen Microsoft Edge WebView2 Runtime.
 
 ### Primeros pasos
 
-1. Instala la app desde la [página de versiones](https://github.com/JBossa/ra-hash-checker/releases/latest) o compílala desde el código fuente (ver abajo).
+1. Descomprime el `.zip` portable o instala la app desde la [página de versiones](https://github.com/JBossa/ra-hash-checker/releases/latest), o compílala desde el código fuente (ver abajo).
 2. Consigue tu **clave de API web**, que es gratuita: entra en [retroachievements.org](https://retroachievements.org), abre el [panel de control](https://retroachievements.org/controlpanel.php) y copia la clave de **Keys**.
-3. Abre la app, pulsa ⚙ **Ajustes**, pega la clave y pulsa Enter. La clave se guarda en el llavero del sistema operativo, nunca en un archivo de texto.
+3. Abre la app, pulsa ⚙ **Ajustes**, pega la clave y pulsa Enter. La clave se guarda en el llavero del sistema operativo (también en modo portable), nunca en un archivo de texto.
 4. Suelta tus juegos en la ventana.
 
 Sin clave, la app igual calcula el hash, pero no puede decirte si está registrado.
@@ -152,9 +163,12 @@ cd ra-hash-checker
 # si clonaste sin --recursive:
 git submodule update --init
 npm ci
-npm run tauri dev     # modo desarrollo
-npm run tauri build   # genera el instalador de Windows (.msi / .exe)
+npm run tauri dev       # modo desarrollo
+npm run tauri build     # genera los instaladores de Windows (.msi / .exe)
+npm run build:portable  # genera la versión portable de Windows (.zip)
 ```
+
+Al subir una etiqueta de versión (`v*`), el workflow de GitHub Actions compila los instaladores y el `.zip` portable, genera `SHA256SUMS.txt` y crea un borrador de Release en GitHub.
 
 Las pruebas se ejecutan con `cargo test --workspace` y `npm test`.
 

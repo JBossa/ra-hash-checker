@@ -4,6 +4,7 @@ mod inputs;
 mod model;
 mod ra_api;
 mod source;
+mod storage;
 mod tools;
 
 use std::path::{Path, PathBuf};
@@ -18,6 +19,7 @@ use crate::cache::HashCache;
 use crate::model::{CheckResult, GameInfo, MessageCode, Status};
 use crate::ra_api::{RaClient, RaError};
 use crate::source::{FetchLock, LiveSource};
+use crate::storage::Storage;
 use crate::tools::{ToolError, ToolSpec, ToolStatus, ToolsConfig};
 
 const RA_BASE_URL: &str = "https://retroachievements.org/API";
@@ -37,6 +39,7 @@ struct ConvertLock(Arc<Mutex<()>>);
 struct SettingsView {
     has_api_key: bool,
     last_refresh: Option<u64>,
+    portable: bool,
 }
 
 fn now_secs() -> u64 {
@@ -47,22 +50,20 @@ fn now_secs() -> u64 {
 }
 
 fn cache_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| e.to_string())?
-        .join("cache");
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Ok(dir)
+    app.state::<Storage>().cache_dir(app)
 }
 
 fn tools_file(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_config_dir().map_err(|e| e.to_string())?.join("tools.json"))
+    app.state::<Storage>().tools_file(app)
 }
 
 /// Carpeta de las imágenes temporales de las herramientas externas.
 fn tools_tmp(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_cache_dir().map_err(|e| e.to_string())?.join("tmp"))
+    app.state::<Storage>().tools_tmp(app)
+}
+
+fn portable_base(app: &AppHandle) -> Option<PathBuf> {
+    app.state::<Storage>().portable_exe_dir().map(Path::to_path_buf)
 }
 
 /// Lo necesario para crear una `LiveSource`, sin crear todavía el cliente HTTP.
@@ -220,7 +221,7 @@ fn for_each_bounded<T: Send>(items: Vec<T>, limit: usize, f: impl Fn(T) + Sync) 
 #[tauri::command]
 async fn check_paths(app: AppHandle, paths: Vec<String>) -> Result<(), String> {
     let parts = SourceParts::from_app(&app)?;
-    let (jobs, rest) = split_tool_jobs(paths, &ToolsConfig::load(&tools_file(&app)?));
+    let (jobs, rest) = split_tool_jobs(paths, &ToolsConfig::load_in(&tools_file(&app)?, portable_base(&app).as_deref()));
     let tmp = tools_tmp(&app)?;
     let convert_lock = Arc::clone(&app.state::<ConvertLock>().0);
     // Fuera del hilo de la UI; cada fila se emite en cuanto termina su archivo. Las conversiones
@@ -338,7 +339,7 @@ fn tool_spec(id: &str) -> Result<&'static ToolSpec, String> {
 
 #[tauri::command]
 fn get_tools(app: AppHandle) -> Result<Vec<ToolView>, String> {
-    let config = ToolsConfig::load(&tools_file(&app)?);
+    let config = ToolsConfig::load_in(&tools_file(&app)?, portable_base(&app).as_deref());
     Ok(tools::TOOLS.iter().map(|&spec| tool_view(spec, &config)).collect())
 }
 
@@ -347,13 +348,15 @@ fn get_tools(app: AppHandle) -> Result<Vec<ToolView>, String> {
 async fn detect_tool(app: AppHandle, id: String) -> Result<ToolView, String> {
     let spec = tool_spec(&id)?;
     let file = tools_file(&app)?;
-    let found = tauri::async_runtime::spawn_blocking(move || tools::detect(spec))
+    let base = portable_base(&app);
+    let search_base = base.clone();
+    let found = tauri::async_runtime::spawn_blocking(move || tools::detect(spec, search_base.as_deref()))
         .await
         .map_err(|e| e.to_string())?
         .ok_or_else(|| "toolNotFound".to_string())?;
-    let mut config = ToolsConfig::load(&file);
+    let mut config = ToolsConfig::load_in(&file, base.as_deref());
     config.set(spec.id, found);
-    config.save(&file).map_err(|_| "toolSaveFailed".to_string())?;
+    config.save_in(&file, base.as_deref()).map_err(|_| "toolSaveFailed".to_string())?;
     Ok(tool_view(spec, &config))
 }
 
@@ -362,6 +365,7 @@ async fn detect_tool(app: AppHandle, id: String) -> Result<ToolView, String> {
 async fn set_tool_path(app: AppHandle, id: String, path: String) -> Result<ToolView, String> {
     let spec = tool_spec(&id)?;
     let file = tools_file(&app)?;
+    let base = portable_base(&app);
     let exe = PathBuf::from(&path);
     let check = exe.clone();
     let valid = tauri::async_runtime::spawn_blocking(move || tools::validate(spec, &check))
@@ -370,9 +374,9 @@ async fn set_tool_path(app: AppHandle, id: String, path: String) -> Result<ToolV
     if !valid {
         return Err("invalidTool".to_string());
     }
-    let mut config = ToolsConfig::load(&file);
+    let mut config = ToolsConfig::load_in(&file, base.as_deref());
     config.set(spec.id, exe);
-    config.save(&file).map_err(|_| "toolSaveFailed".to_string())?;
+    config.save_in(&file, base.as_deref()).map_err(|_| "toolSaveFailed".to_string())?;
     Ok(tool_view(spec, &config))
 }
 
@@ -380,9 +384,10 @@ async fn set_tool_path(app: AppHandle, id: String, path: String) -> Result<ToolV
 fn clear_tool(app: AppHandle, id: String) -> Result<ToolView, String> {
     let spec = tool_spec(&id)?;
     let file = tools_file(&app)?;
-    let mut config = ToolsConfig::load(&file);
+    let base = portable_base(&app);
+    let mut config = ToolsConfig::load_in(&file, base.as_deref());
     config.clear(spec.id);
-    config.save(&file).map_err(|_| "toolSaveFailed".to_string())?;
+    config.save_in(&file, base.as_deref()).map_err(|_| "toolSaveFailed".to_string())?;
     Ok(tool_view(spec, &config))
 }
 
@@ -391,6 +396,7 @@ fn get_settings(app: AppHandle) -> Result<SettingsView, String> {
     Ok(SettingsView {
         has_api_key: source::load_api_key().is_some(),
         last_refresh: HashCache::new(cache_dir(&app)?).last_refresh(),
+        portable: app.state::<Storage>().is_portable(),
     })
 }
 
@@ -421,13 +427,26 @@ async fn refresh_lists(app: AppHandle) -> Result<usize, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let storage = Storage::detect();
     tauri::Builder::default()
+        .manage(storage)
         .manage(SharedFetchLock::default())
         .manage(ConvertLock::default())
         .setup(|app| {
+            let storage = app.state::<Storage>();
             // Restos de una conversión interrumpida al cerrar la app.
-            if let Ok(tmp) = tools_tmp(app.handle()) {
+            if let Ok(tmp) = storage.tools_tmp(app.handle()) {
                 tools::clean_tmp(&tmp);
+            }
+            // Las ventanas con `create: false` se crean aquí para redirigir el directorio de
+            // datos de WebView2 a `<exe_dir>/data/webview2` en modo portable.
+            for window_config in app.config().app.windows.iter().filter(|w| !w.create) {
+                let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), window_config)?;
+                if let Some(webview_dir) = storage.webview_dir() {
+                    std::fs::create_dir_all(&webview_dir)?;
+                    builder = builder.data_directory(webview_dir);
+                }
+                builder.build()?;
             }
             Ok(())
         })
